@@ -18,14 +18,16 @@ headers, environment files, connection strings, or database error details into r
 | INV-ST-10 | Checked-in database permissions | Own-table CRUD; only required cross-service columns readable | Grant contract matches; `food_items` and history-check column reads succeed in Neon; no distribution write privilege | Pass | `tests/security.test.js`, `database/roles.sql`, `docs/mohamed/evidence/NEON_LEAST_PRIVILEGE.md` |
 | INV-ST-11 | Inventory database identity reads a sensitive authentication column | Permission denied | Denied with SQLSTATE `42501` | Pass | `docs/mohamed/evidence/NEON_LEAST_PRIVILEGE.md` |
 | INV-ST-12 | Inventory database identity writes another service's table | Permission denied | Denied with SQLSTATE `42501` | Pass | `docs/mohamed/evidence/NEON_LEAST_PRIVILEGE.md` |
-| INV-ST-13 | Open S3 export without authorization | Access denied | Not rerun for this test set | Pending manual Floci check | Sanitized HTTP response screenshot |
+| INV-ST-13 | Open S3 export without authorization | Access denied | Unsigned object GET `403`; unsigned bucket-list GET `403` after enabling Floci S3 authorization | Pass | `docs/mohamed/evidence/S3_EXPORT.md` |
 | INV-ST-14 | API Gateway health request | 200 with Inventory health body | 200; service `inventory-service`; status `ok` | Pass | `docs/mohamed/evidence/FLOCI_GATEWAY.md` |
 | INV-ST-15 | Authenticated in-stock Inventory read | 200 with item array | 200; item count `20` | Pass | `docs/mohamed/evidence/FLOCI_GATEWAY.md` |
 | INV-ST-16 | Staff and admin request current-stock export | Staff 403; admin 201; private encrypted object created | Staff 403; admin 201; 20 items; S3 object uses AES256 | Pass | `docs/mohamed/evidence/EXPORT_AUTHORIZATION.md`, `docs/mohamed/evidence/S3_EXPORT.md` |
 | INV-ST-17 | Successful donation emits minimal audit event | Event contains item ID, quantity, and actor ID only | Matching event found for synthetic item 25 | Pass | `docs/mohamed/evidence/CLOUDWATCH_AUDIT.md` |
 | INV-ST-18 | Admin deletes an unreferenced item through deployed API | 204 and item removed | 204; synthetic item absence confirmed in the database | Pass | `docs/mohamed/evidence/DELETE_GATEWAY.md` |
 
-The static grant contract and runtime Neon checks now agree. INV-ST-13 remains pending because an
-unsigned/public S3 request was not performed in this evidence run. The prior delete integration
-failure was resolved using only column-level `SELECT` on `distribution_items.item_id`; broad read
-and all write access remain absent.
+The static grant contract and runtime Neon checks now agree. INV-ST-13 initially returned `200`
+because Floci's S3 authorization enforcement was left at its documented default of disabled. After
+enabling that setting, unsigned raw HTTP requests to the existing object and bucket listing both
+return `403`, while signed owner reads still return `200`. The prior delete integration failure was
+resolved using only column-level `SELECT` on `distribution_items.item_id`; broad read and all write
+access remain absent.
