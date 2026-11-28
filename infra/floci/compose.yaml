@@ -7,6 +7,8 @@ services:
     environment:
       FLOCI_STORAGE_MODE: hybrid          # keep data between restarts (flushed to ./data)
       FLOCI_STORAGE_PERSISTENT_PATH: /app/data
+      # Floci defaults this off; enable S3 policy/ACL and anonymous-access checks.
+      FLOCI_SERVICES_S3_ENFORCE_AUTH: "true"
     volumes:
       - ./data:/app/data                  # git-ignored
       - /var/run/docker.sock:/var/run/docker.sock   # Lambda functions run in real Docker containers
